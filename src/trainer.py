@@ -127,12 +127,32 @@ class ModelWrapper(LightningModule):
         
         dict2loss['cluster_loss_args'] = self.cluster_loss_args
 
-        res_loss = self.loss_fn(dict2loss)
+        # A frame with no points left after the range crop (e.g. a jump in the ego pose moves a history frame out of
+        # the z range) crashes the chamfer CUDA kernels ("invalid configuration argument"), so that sample is left out of the loss.
+        keep = [i for i in range(bz_)
+                if all(dict2loss[f'{f}_list'][i].shape[0] > 0 for f in ['pc0', *frame_keys])]
+        if len(keep) < bz_:
+            print(f"[WARN]: empty frame after crop, left out of the loss: "
+                  f"{[batch['scene_id'][i] for i in range(bz_) if i not in keep]} "
+                  f"{[{f: dict2loss[f'{f}_list'][i].shape[0] for f in ['pc0', *frame_keys]} for i in range(bz_) if i not in keep]}", flush=True)
+            for key in [k for k in dict2loss if k.endswith('_list')]:
+                dict2loss[key] = [dict2loss[key][i] for i in keep]
+            dict2loss['batch_size'] = len(keep)
+
+        if keep:
+            res_loss = self.loss_fn(dict2loss)
+        else:   # zero loss that still reaches the flow head, so every rank runs backward and logs the same keys
+            zero = sum(f.sum() for f in res_dict['flow']) * 0.0
+            res_loss = {key: zero for key in loss_items}
 
         for i, loss_name in enumerate(loss_items):
             if not torch.isnan(res_loss[loss_name]):
                 total_loss += weights[i] * res_loss[loss_name]
-        
+        if len(keep) < bz_:
+            # The left-out samples' flow stays in the graph with weight 0: with sync_bn, every SyncBatchNorm on the
+            # path to the flow all-reduces in backward, and a rank that skips one deadlocks the others (NCCL timeout).
+            total_loss = total_loss + sum(res_dict['flow'][i].sum() for i in range(bz_) if i not in keep) * 0.0
+
         if if_log:
             self.log("trainer/loss", total_loss, sync_dist=True, batch_size=bz_, prog_bar=True)
         for key in res_loss:
