@@ -373,7 +373,7 @@ We provide a script to visualize the results of the model also. You can specify 
 # (feed-forward): load ckpt
 python save.py checkpoint=/home/kin/seflow_best.ckpt dataset_path=/home/kin/data/av2/preprocess_v2/sensor/vis
 # (optimization-based): change another model by passing model name.
-python eval.py model=nsfp dataset_path=/home/kin/data/av2/h5py/demo/val
+python save.py model=nsfp dataset_path=/home/kin/data/av2/h5py/demo/val
 
 # The output of above command will be like:
 Model: DeFlow, Checkpoint from: /home/kin/model_zoo/v2/seflow_best.ckpt

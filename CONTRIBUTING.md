@@ -21,7 +21,7 @@ All model source files are located in [`src/models`](./src/models). When adding 
 
 ### 3. Custom Loss Functions
 
-All loss functions are defined in [`src/lossfuncs.py`](./src/lossfuncs.py). If your model requires a new loss function, you can add it to this file by following the pattern of the existing functions. SeFlow provided a self-supervised loss function example for all feed-forward methods. Feel free to check.
+All loss functions are defined in [`src/lossfuncs/`](./src/lossfuncs) (`supervise.py`, `selfsupervise.py`). If your model requires a new loss function, add it to the file that fits by following the pattern of the existing functions, and choose it with `loss_fn=<name>`. The name of a self-supervised loss ends with `Loss`, so the trainer gives it the self-supervised labels. SeFlow provided a self-supervised loss function example for all feed-forward methods. Feel free to check.
 
 ### 4.1 Training a Feed-Forward Model
 
@@ -30,7 +30,7 @@ All loss functions are defined in [`src/lossfuncs.py`](./src/lossfuncs.py). If y
     ```bash
     python train.py model=your_model_name
     ```
-3.  **Note:** If your model's output dictionary (`res_dict`) has a different structure from the existing models, you may need to add a new pattern in the `training_step` and `validation_step` methods in the main training script.
+3.  **Note:** If your model's output dictionary (`res_dict`) has a different structure from the existing models, you may need to add a new pattern in the `training_step` and `validation_step` methods in [`src/trainer.py`](./src/trainer.py).
 
 ### 4.2 Running an Optimization-Based Model
 
