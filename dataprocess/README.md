@@ -256,7 +256,7 @@ python tools/visualization.py vis --data_dir /home/kin/data/waymo/h5py/valid --r
 
 ### Self-Supervised Process
 
-Process train data for self-supervised learning. Only training data needs this step. 
+Process train data for self-supervised learning. Only training data needs this step. Run it in the `opensf` env.
 [Runtime: Normally need 15 hours for my desktop, 3 hours for the cluster with five available nodes parallel running.]
 
 ```bash

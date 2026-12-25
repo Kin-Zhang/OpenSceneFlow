@@ -49,7 +49,7 @@ Then follow [this stackoverflow answers](https://stackoverflow.com/questions/596
 
 3. Then you can build the docker image:
    ```bash
-   cd OpenSceneFlow && docker build -f Dockerfile -t zhangkin/opensf .
+   cd OpenSceneFlow && docker build -f Dockerfile -t zhangkin/opensf:full-v2 .
    ```
 
 ### To Apptainer container
@@ -57,7 +57,7 @@ Then follow [this stackoverflow answers](https://stackoverflow.com/questions/596
 If you want to build a **minimal** training env for Apptainer container, you can use the following command:
 ```bash
 apptainer build opensf.sif assets/opensf.def
-# zhangkin/opensf:full is created by Dockerfile
+# zhangkin/opensf:full-v2 is created by Dockerfile
 ```
 
 Then run as a Python env with:

@@ -121,17 +121,19 @@ Without conda, use `requirements.txt`, see [pip only](assets/README.md#pip-only)
 You always can choose [Docker](https://en.wikipedia.org/wiki/Docker_(software)) which isolated environment and free yourself from installation. Pull the pre-built Docker image or build manually.
 
 ```bash
-# option 1: pull from docker hub
-docker pull zhangkin/opensf:full
+# option 1: pull from docker hub. Two conda envs inside: opensf (train, eval, process.py) and sftool (dataprocess/)
+docker pull zhangkin/opensf:full-v2
 
 # run container
-docker run -it --net=host --gpus all -v /dev/shm:/dev/shm -v /home/kin/data:/home/kin/data --name opensf zhangkin/opensf:full /bin/zsh
+docker run -it --net=host --gpus all -v /dev/shm:/dev/shm -v /home/kin/data:/home/kin/data --name opensf zhangkin/opensf:full-v2 /bin/zsh
 
 # update the code, and compile the cuda extensions again in case they changed:
 cd /home/kin/workspace/OpenSceneFlow && git pull
 conda activate opensf
 pip install --no-build-isolation --no-deps ./assets/cuda/chamfer3D ./assets/cuda/mmcv
 ```
+
+`zhangkin/opensf:full` is the image of the earlier environment (Python 3.8, torch 2.0, CUDA 11.7).
 
 If you prefer to build the Docker image by yourself, Check [build-docker-image](assets/README.md#build-docker-image) section for more details.
 
