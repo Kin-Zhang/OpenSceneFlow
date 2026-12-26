@@ -10,16 +10,17 @@
 # Description: Waymo Open Dataset v2.0.1 (parquet) -> h5 with scene flow from the tracked lidar boxes,
 #   the same way as extract_av2.py: points inside box k at t0 move with box k from t0 to t1,
 #   the other points move with the ego motion. Points in a box without a match at t1 are not valid.
-#   Same conventions as extract_waymo.py (v1.4 + flow labels): TOP lidar first return only,
-#   z moved to the TOP lidar height, category ids mapped to the av2 ones.
+#   Same conventions as the earlier v1.4 extractor (extract_waymo.py, with the official flow labels, last in commit 1c8fc5a):
+#   TOP lidar first return only, z moved to the TOP lidar height, category ids mapped to the av2 ones.
 #
-# env need (py3.10): pip install waymo-open-dataset-tf-2-12-0==1.6.4 h5py fire tqdm linefit
+# env: sftool, the parquet files are read with pandas and the range images are converted with numpy, so the
+#   waymo-open-dataset package (and its tensorflow) is not needed.
 """
 
 import os
-os.environ["OMP_NUM_THREADS"] = "1"
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
-os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+# Limit thread count for NumPy/OpenBLAS/MKL - prevents single process from using all cores
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_MAX_THREADS"):
+    os.environ[_k] = "1"
 
 import multiprocessing
 from multiprocessing import Pool, current_process
@@ -30,11 +31,6 @@ import pandas as pd
 import fire, time, h5py
 from tqdm import tqdm
 
-import tensorflow as tf
-tf.config.set_visible_devices([], 'GPU')
-from waymo_open_dataset import v2
-from waymo_open_dataset.v2.perception.utils import lidar_utils
-
 import sys
 BASE_DIR = os.path.abspath(os.path.join( os.path.dirname( __file__ ), '..' ))
 sys.path.append(BASE_DIR)
@@ -44,12 +40,46 @@ GROUNDSEG_config = f"{BASE_DIR}/conf/others/waymo.toml"
 
 TOP = 1 # LaserName.TOP
 BOUNDING_BOX_EXPANSION = 0.2
-# waymo box type -> av2 category index (same as extract_waymo.py)
+# waymo box type -> av2 category index (same as the v1.4 extractor)
 # 0: unknown, 1: vehicle -> 19 REGULAR_VEHICLE, 2: pedestrian -> 17 PEDESTRIAN, 3: sign -> 21 SIGN, 4: cyclist -> 4 BICYCLIST
 WAYMO2AV2 = {0: 0, 1: 19, 2: 17, 3: 21, 4: 4}
 
 def read(data_dir: Path, component: str, scene: str) -> pd.DataFrame:
     return pd.read_parquet(data_dir / component / f'{scene}.parquet')
+
+def range_image(row, component: str):
+    """[H, W, C] range image of the first return."""
+    return np.reshape(row[f'[{component}].range_image_return1.values'], row[f'[{component}].range_image_return1.shape'])
+
+def read_points(row, calib):
+    """Points (N, 3) of the first return in the vehicle frame of this timestamp, the ego motion during the sweep is removed.
+    Same as convert_range_image_to_point_cloud in waymo_open_dataset/v2/perception/utils/lidar_utils.py, but in float64."""
+    ranges = range_image(row, 'LiDARComponent')[..., 0].astype(np.float64)
+    height, width = ranges.shape
+    ego_SE3_lidar = np.reshape(calib['[LiDARCalibrationComponent].extrinsic.transform'], [4, 4])
+    # each row of the image is one beam (from the top), each column one azimuth
+    inclination = calib['[LiDARCalibrationComponent].beam_inclination.values']
+    if inclination is None:
+        low, high = calib['[LiDARCalibrationComponent].beam_inclination.min'], calib['[LiDARCalibrationComponent].beam_inclination.max']
+        inclination = low + (np.arange(height) + 0.5) / height * (high - low)
+    inclination = np.asarray(inclination, dtype=np.float64)[::-1, None]
+    azimuth = ((np.arange(width, 0, -1) - 0.5) / width * 2 - 1) * np.pi - np.arctan2(ego_SE3_lidar[1, 0], ego_SE3_lidar[0, 0])
+    mask = ranges > 0
+    pts = np.stack([np.cos(azimuth) * np.cos(inclination) * ranges, np.sin(azimuth) * np.cos(inclination) * ranges, np.sin(inclination) * ranges], axis=-1)[mask]
+    pts = transform(ego_SE3_lidar, pts)
+
+    # the pose of the vehicle when each point was measured: roll, pitch, yaw, x, y, z (vehicle -> world)
+    pixel_pose = range_image(row, 'LiDARPoseComponent')[mask].astype(np.float64)
+    (cr, cp, cy), (sr, sp, sy) = np.cos(pixel_pose[:, :3].T), np.sin(pixel_pose[:, :3].T)
+    x, y, z = pts.T
+    world = pixel_pose[:, 3:] + np.stack([
+        cy*cp*x + (cy*sp*sr - sy*cr)*y + (cy*sp*cr + sy*sr)*z,
+        sy*cp*x + (sy*sp*sr + cy*cr)*y + (sy*sp*cr - cy*sr)*z,
+        -sp*x + cp*sr*y + cp*cr*z], axis=-1)
+    return transform(np.linalg.inv(vehicle_pose(row)), world)
+
+def vehicle_pose(row):
+    return np.reshape(row['[VehiclePoseComponent].world_from_vehicle.transform'], [4, 4])
 
 def box_SE3(row):
     """4x4 object->vehicle transform of a lidar box row (heading = yaw around z)."""
@@ -71,7 +101,7 @@ def compute_flow(pc0, lidar0, boxes0, boxes1, ego1_SE3_ego0, dclass):
     """pc0: points in the vehicle frame at t0, lidar0: the same points as saved (z moved to the sensor height),
     boxes{0,1}: {object_id: row}. Returns the flow of lidar0 to t1.
     NOTE: the masks are computed in the vehicle frame (boxes are there), the transforms are applied to the saved points,
-    so the flow of static points is exactly ego_motion applied to the saved lidar, same as extract_waymo.py."""
+    so the flow of static points is exactly ego_motion applied to the saved lidar, same as the v1.4 extractor."""
     flow = transform(ego1_SE3_ego0, lidar0) - lidar0
     valid = np.ones(len(pc0), dtype=np.bool_)
     classes = np.zeros(len(pc0), dtype=np.uint8)
@@ -103,11 +133,12 @@ def process_log(data_dir: Path, scene: str, output_dir: Path, n=None):
     lidar_pose_df = lidar_pose_df[lidar_pose_df['key.laser_name'] == TOP]
     vpose_df = read(data_dir, 'vehicle_pose', scene)
     calib_df = read(data_dir, 'lidar_calibration', scene)
-    calib = v2.LiDARCalibrationComponent.from_dict(calib_df[calib_df['key.laser_name'] == TOP].iloc[0])
-    sensor_z = np.reshape(np.array(calib.extrinsic.transform), [4, 4])[2, 3]
+    calib = calib_df[calib_df['key.laser_name'] == TOP].iloc[0]
+    sensor_z = np.reshape(calib['[LiDARCalibrationComponent].extrinsic.transform'], [4, 4])[2, 3]
     box_df = read(data_dir, 'lidar_box', scene)
 
-    df = v2.merge(v2.merge(lidar_df, lidar_pose_df), vpose_df).sort_values('key.frame_timestamp_micros')
+    frame_key = ['key.segment_context_name', 'key.frame_timestamp_micros']
+    df = lidar_df.merge(lidar_pose_df, on=frame_key + ['key.laser_name']).merge(vpose_df, on=frame_key).sort_values('key.frame_timestamp_micros')
     timestamps = df['key.frame_timestamp_micros'].tolist()
     if check_h5py_file_exists(output_dir/f'{scene}.h5', timestamps):
         return
@@ -118,13 +149,7 @@ def process_log(data_dir: Path, scene: str, output_dir: Path, n=None):
 
     frames = []
     for _, row in df.iterrows():
-        lidar = v2.LiDARComponent.from_dict(row)
-        pixel_pose = v2.LiDARPoseComponent.from_dict(row)
-        vpose = v2.VehiclePoseComponent.from_dict(row)
-        pc = lidar_utils.convert_range_image_to_point_cloud(
-            lidar.range_image_return1, calib, pixel_pose.range_image_return1, vpose, keep_polar_features=False).numpy()
-        pose = np.reshape(np.array(vpose.world_from_vehicle.transform), [4, 4])
-        frames.append((row['key.frame_timestamp_micros'], pc.astype(np.float64), pose))
+        frames.append((row['key.frame_timestamp_micros'], read_points(row, calib), vehicle_pose(row)))
 
     dclass = defaultdict(lambda: len(dclass))
     mygroundseg = ground_seg(GROUNDSEG_config)
@@ -134,7 +159,7 @@ def process_log(data_dir: Path, scene: str, output_dir: Path, n=None):
                 print(f'{scene}/{ts0} has less than 256 points, skip.')
                 continue
             lidar = pc0.copy()
-            lidar[:, 2] -= sensor_z # move center to the sensor height, same as extract_waymo.py
+            lidar[:, 2] -= sensor_z # move center to the sensor height, same as the v1.4 extractor
             gm = mygroundseg.run(lidar[:, :3]) | (lidar[:, 2] < -1.8)
             group = f.create_group(str(ts0))
             group.create_dataset('lidar', data=lidar.astype(np.float32))
@@ -145,9 +170,7 @@ def process_log(data_dir: Path, scene: str, output_dir: Path, n=None):
             ts1, _, pose1 = frames[i+1]
             ego1_SE3_ego0 = np.linalg.inv(pose1) @ pose0
             group.create_dataset('ego_motion', data=ego1_SE3_ego0.astype(np.float32))
-            if ts0 not in boxes or ts1 not in boxes:
-                continue
-            flow, valid, classes, instances = compute_flow(pc0, lidar, boxes[ts0], boxes[ts1], ego1_SE3_ego0, dclass)
+            flow, valid, classes, instances = compute_flow(pc0, lidar, boxes.get(ts0, {}), boxes.get(ts1, {}), ego1_SE3_ego0, dclass)
             group.create_dataset('flow', data=flow)
             group.create_dataset('flow_is_valid', data=valid)
             group.create_dataset('flow_category_indices', data=classes)

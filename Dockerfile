@@ -46,7 +46,6 @@ RUN cd /home/kin/workspace/OpenSceneFlow && /opt/conda/bin/conda env create -f e
 
 # the env of dataprocess/ (CPU only, process.py runs in opensf), caches removed as above
 RUN cd /home/kin/workspace/OpenSceneFlow && /opt/conda/bin/conda env create -f envsftool.yaml && \
-    /opt/conda/envs/sftool/bin/pip install --no-cache-dir numpy==1.22 && \
     /opt/conda/bin/conda clean -afy && rm -rf /root/.cache/pip
 
 # Below are the same steps as in the installation section of README.md. `conda run` activates the env, so that

@@ -23,7 +23,6 @@ dependencies:
   - pip:
     - nuscenes-devkit
     - av2==0.2.1
-    - waymo-open-dataset-tf-2.11.0==1.5.0
     - zod==0.5.0
     - dataclass-wizard==0.26.1 # needed by zod, the newer ones only work on python >= 3.9 (0.36.2 does not say so)
     - truckscenes-devkit==1.0.0

@@ -2,6 +2,10 @@
 
 Notable changes of OpenSceneFlow and the public scene flow leaderboard, newest first.
 
+## 2026-12-26
+
+- **Data**: Waymo is extracted from v2.0.1 only (`dataprocess/extract_waymo_v2.py`, in the `sftool` env), `extract_waymo.py` (v1.4 with the official flow labels) is removed, see [dataprocess](dataprocess/README.md#waymo-dataset) for the commit that has it. The numbers on the two versions are not directly comparable.
+
 ## 2026-11-22
 
 - **Data**: Labels and saved flows are not written into the dataset `.h5` files anymore, they go to layers next to them: `process.py` writes the self-supervised labels to `{data_dir}/layers/ssl_labels/`, `save.py` and `eval.py save_res=True` write the flow to `{data_dir}/layers/pred/{res_name}/`. The dataloader and the visualization tools read them from there. So the dataset files no longer grow with every saved result, and labels or results can be shared, uploaded or removed (`rm -r`) on their own. Files that still have labels or flows inside read the same as before, `tools/h5_split_layers.py` moves them out.

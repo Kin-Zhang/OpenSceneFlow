@@ -14,16 +14,11 @@ We've updated the process dataset for (Please cite the original dataset paper an
 - [x] ZOD (w/o gt): check [here](#zod-dataset). The process script was involved from [HiMo](https://kin-zhang.github.io/HiMo). (It could be a good first reference for users to extract other datasets in the future.)
 - [x] TruckScene: check [here](#truckscene). The process script was involved from [DoGFlow](https://github.com/ajinkyakhoche/DoGFlow).
 
-If you want to **use all datasets above**, there is a **specific environment** in [envsftool.yaml](../envsftool.yaml) to install all the necessary packages. As Waymo package have different configuration and conflict with the main environment. Setup through the following command:
+The packages of all datasets above are in one environment, [envsftool.yaml](../envsftool.yaml).
 
 ```bash
 conda env create -f envsftool.yaml
 conda activate sftool
-# NOTE we need **manually reinstall numpy** (higher than 1.22)
-# * since waymo package force numpy==1.21.5, BUT!
-# * hdbscan w. numpy<1.22.0 will raise error: 'numpy.float64' object cannot be interpreted as an integer
-# * av2 need numpy >=1.22.0, waymo with numpy==1.22.0 will be fine on code running.
-pip install numpy==1.22
 ```
 
 ## Download
@@ -99,50 +94,24 @@ For cluster without root user, check [here sdk tar gz](https://cloud.google.com/
 
 `extract_waymo_v2.py` reads the [Waymo Open Dataset v2.0.1](https://waymo.com/open/download/) parquet files (`lidar`, `lidar_box`, `lidar_pose`, `lidar_calibration`, `vehicle_pose` of `training` / `validation`), no separate flow labels or maps needed.
 The flow comes from the tracked lidar boxes, the same way as `extract_av2.py`; the ground mask from [linefit](https://github.com/Kin-Zhang/linefit).
-Points, poses and ego motion are the same as `extract_waymo.py` (TOP lidar, first return), the flow differs from the official Waymo flow labels by ~1cm on average.
-It needs its own environment (python 3.10):
+Points, poses and ego motion are the same as the earlier v1.4 extractor (TOP lidar, first return), the flow differs from the official Waymo flow labels by ~1cm on average.
+It runs in the `sftool` env, the `waymo-open-dataset` package is not needed:
 
 ```bash
-mamba create -n waymo2 python=3.10 && mamba activate waymo2
-pip install waymo-open-dataset-tf-2-12-0==1.6.4 h5py fire tqdm linefit
 python dataprocess/extract_waymo_v2.py --data_dir /home/kin/data/waymo/2.0.1 --mode validation --output_dir /home/kin/data/waymo/h5py --nproc 32
 python dataprocess/extract_waymo_v2.py --data_dir /home/kin/data/waymo/2.0.1 --mode training --output_dir /home/kin/data/waymo/h5py --nproc 32
 python tools/create_evalpkl.py --data_dir /home/kin/data/waymo/h5py/valid
 ```
 
-<details> <summary>Waymo v1.4 with the official scene flow labels (<code>extract_waymo.py</code>)</summary>
-
-Website to check their file: [https://console.cloud.google.com/storage/browser/waymo_open_dataset_scene_flow](https://console.cloud.google.com/storage/browser/waymo_open_dataset_scene_flow)
-
-The thing we need is all things about `lidar`, to download the data, you can use the following command:
-
-```bash
-gsutil -m cp -r "gs://waymo_open_dataset_scene_flow/valid" .
-gsutil -m cp -r "gs://waymo_open_dataset_scene_flow/train" .
-```
-
-For ground segmentation, we follow the same style of [ZeroFlow](https://github.com/kylevedder/zeroflow/blob/master/data_prep_scripts/waymo/extract_flow_and_remove_ground.py) to have HDMap. You can download the processed map by running:
-
-```bash
-wget https://huggingface.co/kin-zhang/OpenSceneFlow/resolve/main/waymo_map.tar.gz
-tar -xvf waymo_map.tar.gz -C /home/kin/data/waymo/flowlabel
-# you will see there is a `map` folder in the `flowlabel` folder now.
-```
-
-<!-- Another way to have ground mask is to use [linefit](https://github.com/Kin-Zhang/linefit) to generate the ground mask without effort. -->
-
-```bash
-python dataprocess/extract_waymo.py --mode train --flow_data_dir /home/kin/data/waymo/flowlabel --map_dir /home/kin/data/waymo/flowlabel/map --output_dir /home/kin/data/waymo/h5py  --nproc 48
-```
-
-</details>
+The Waymo results of our papers use the v1.4 data with the official scene flow labels, whose ground mask is the ZeroFlow map heightmap (points up to 0.4 m above it) together with linefit, made by `dataprocess/extract_waymo.py` (last in commit [1c8fc5a](https://github.com/KTH-RPL/OpenSceneFlow/tree/1c8fc5a/dataprocess)).
+The ground mask and the valid points differ, so the numbers on the data of `extract_waymo_v2.py` are not directly comparable with them: DeltaFlow (`deltaflow-waymo.ckpt`) on the same val frames has a Three-way EPE of 1.26 cm on the v1.4 data and 1.34 cm on the v2 data.
 
 #### Dataset frames
 
 | Dataset | # Total Scene | # Total Frames |
 | ------- | ------------- | -------------- |
-| train   | 799           | 155687         |
-| val     | 203           | 39381          |
+| train   | 798           | 158081         |
+| val     | 202           | 39987          |
 
 ### ZOD Dataset
 
