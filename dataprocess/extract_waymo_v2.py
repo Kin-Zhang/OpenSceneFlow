@@ -117,7 +117,7 @@ def compute_flow(pc0, lidar0, boxes0, boxes1, ego1_SE3_ego0, dclass):
         c1_SE3_c0 = T1 @ np.linalg.inv(T0) # vehicle t0 -> vehicle t1, moving with the object
         # NOTE(HiMo): expand the box of a moving object, same as extract_av2.py
         rel = transform(np.linalg.inv(ego1_SE3_ego0) @ c1_SE3_c0, pc0[mask]) - pc0[mask]
-        delta_move = abs(np.linalg.norm(rel, axis=0).mean()) if mask.any() else 0.0
+        delta_move = np.linalg.norm(rel, axis=1).mean() if mask.any() else 0.0 # mean displacement of the points
         if delta_move > 0.04:
             size = size + np.array([BOUNDING_BOX_EXPANSION + min(delta_move/2, 2), BOUNDING_BOX_EXPANSION, BOUNDING_BOX_EXPANSION])
             mask = interior(T0, size, pc0)

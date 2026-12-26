@@ -168,7 +168,7 @@ def compute_sceneflow(data_dir: Path, log_id: str, timestamps: Tuple[int, int], 
                 c1 = cuboids[1][id]
                 c1_SE3_c0_ego_frame = ego1_SE3_ego0.inverse().compose(c1.dst_SE3_object.compose(c0.dst_SE3_object.inverse()))
                 rel_obj_flow = c1_SE3_c0_ego_frame.transform_point_cloud(obj_pts) - obj_pts
-                delta_move = abs(np.linalg.norm(rel_obj_flow, axis=0).mean())
+                delta_move = np.linalg.norm(rel_obj_flow, axis=1).mean() if len(obj_pts) > 0 else 0.0 # mean displacement of the points
 
                 if delta_move > 0.04: # only when it's moving
                     c0 = cuboids[0][id]
