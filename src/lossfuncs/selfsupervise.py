@@ -24,6 +24,7 @@
 #   'batch_size'       : int
 #   'loss_weights_dict': dict  (teflow* only)
 #   'cluster_loss_args': dict  (teflowLoss only)
+#   'symmetric'        : bool  (teflowLoss only) as many past as future frames in loss_frames
 """
 import torch
 from assets.cuda.chamfer3D import nnChamferDis
@@ -76,13 +77,15 @@ def batched_chamfer_related(res_dict, timer=None):
     loss_w        = res_dict['loss_weights_dict']
     chamfer_w     = loss_w.get('chamfer_dis', 0.0)
     dyn_chamfer_w = loss_w.get('dynamic_chamfer_dis', 0.0)
+    symmetric     = res_dict.get('symmetric', False)
 
     total_chamfer_dis       = torch.tensor(0.0, device=pc0_list[0].device)
     total_dynamic_chamfer_dis = torch.tensor(0.0, device=pc0_list[0].device)
 
     for frame_id in frame_keys:
         time_delta, factor = get_time_delta(frame_id)
-        weight      = 1.0 if frame_id == 'pc1' else 1.0 / pow(2, factor)
+        # pc1: 1, others: 1/2^factor. Symmetric training: pch1 counts as much as pc1, so past and future have the same weights.
+        weight      = 1.0 if frame_id == 'pc1' or (symmetric and factor == 1) else 1.0 / pow(2, factor)
         target_list = res_dict[f'{frame_id}_list']
 
         # Projected positions: list comprehension keeps everything per-sample

@@ -126,6 +126,7 @@ class ModelWrapper(LightningModule):
         dict2loss['loss_weights_dict'] = self.add_seloss
         
         dict2loss['cluster_loss_args'] = self.cluster_loss_args
+        dict2loss['symmetric'] = self.loss_frames is not None and self.loss_frames['past'] == self.loss_frames['future']
 
         # A frame with no points left after the range crop (e.g. a jump in the ego pose moves a history frame out of
         # the z range) crashes the chamfer CUDA kernels ("invalid configuration argument"), so that sample is left out of the loss.
