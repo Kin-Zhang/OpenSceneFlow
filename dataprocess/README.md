@@ -157,6 +157,8 @@ truckscene/
   — v1.0-trainval/
 ```
 
+`extract_truckscenes.py` merges the two long-range lidars (`LIDAR_LEFT`, `LIDAR_RIGHT`) in base_link and saves the points with the origin moved up to the lidar height (about 2.19 m), as the other datasets whose origin is at the top lidar. `lidar_center` is the pose of each lidar in that frame, `process.py` casts the rays of DufoMap from them.
+
 #### Dataset frames
 
 | Dataset | # Total Scene | # Total Frames |

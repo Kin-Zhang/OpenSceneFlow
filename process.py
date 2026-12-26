@@ -262,25 +262,17 @@ def main(
                     pose_array = transform_to_array(pose0)
                     mydufo.run(data['pc0'][range_mask], pose_array, cloud_transform = True)
                 else:
-                    # multi-lidar
+                    # multi-lidar: pc0 is in the ego frame, lidar_center[lid] is the pose of lidar `lid` in the ego frame
+                    # (lidar -> ego, as extract_truckscenes.py saves it). dufomap takes the points in the sensor frame and
+                    # the sensor pose in the world, the rays start at its translation.
+                    lidar_ids = data['lidar_id'].astype(np.int64)
+                    assert lidar_ids.min() >= 0 and lidar_ids.max() < len(data['lidar_center']), \
+                        f"lidar_id {np.unique(lidar_ids)} does not index lidar_center ({len(data['lidar_center'])} lidars)"
                     for lid in range(data['lidar_center'].shape[0]):
-                        pose_lidar = pose0 @ np.linalg.inv(data['lidar_center'][lid])
-                        lidar_mask = data['lidar_id']==lid
-                        points_xyz_ego = data['pc0'][lidar_mask & range_mask][:,:3]
-                        # to lidar frame
-                        T_ego_to_lidar = data['lidar_center'][lid]
-                        R_ego_to_lidar = T_ego_to_lidar[:3, :3]
-                        t_ego_to_lidar = T_ego_to_lidar[:3, 3]
-                        
-                        points_xyz_lidar = points_xyz_ego @ R_ego_to_lidar.T + t_ego_to_lidar
-
-                        # to world frame
-                        T_lidar_to_ego = np.linalg.inv(T_ego_to_lidar)
-                        T_lidar_to_world = pose0 @ T_lidar_to_ego
-                        pose_array_lidar = transform_to_array(T_lidar_to_world)
-
-                        pose_array = transform_to_array(pose_lidar)
-                        mydufo.run(points_xyz_lidar, pose_array_lidar, cloud_transform = True)
+                        ego_SE3_lidar = data['lidar_center'][lid].astype(np.float64)
+                        points_ego = data['pc0'][(lidar_ids == lid) & range_mask][:, :3]
+                        points_lidar = (points_ego - ego_SE3_lidar[:3, 3]) @ ego_SE3_lidar[:3, :3]
+                        mydufo.run(points_lidar, transform_to_array(pose0 @ ego_SE3_lidar), cloud_transform = True)
             
             # finished integrate, start segment, needed since we have map.label inside dufo
             mydufo.oncePropagateCluster(if_cluster = True, if_propagate=True)

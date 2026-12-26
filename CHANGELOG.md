@@ -4,6 +4,8 @@ Notable changes of OpenSceneFlow and the public scene flow leaderboard, newest f
 
 ## 2026-12-26
 
+- **Data**: `process.py` cast the DufoMap rays of multi-lidar data (MAN TruckScenes) from a wrong origin (the inverse of the lidar pose), they start at the lidars now. Make the self-supervised labels of TruckScenes again. Datasets with one lidar are not affected.
+- **Data**: The MAN TruckScenes files have their origin at the lidar height now, as the other datasets, it was on the ground before.
 - **Data**: Waymo is extracted from v2.0.1 only (`dataprocess/extract_waymo_v2.py`, in the `sftool` env), `extract_waymo.py` (v1.4 with the official flow labels) is removed, see [dataprocess](dataprocess/README.md#waymo-dataset) for the commit that has it. The numbers on the two versions are not directly comparable.
 
 ## 2026-11-22

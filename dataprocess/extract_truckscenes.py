@@ -51,12 +51,18 @@ SelectedSensor = ['LIDAR_RIGHT', 'LIDAR_LEFT'] # 2x64
 
 def process_log(data_mode, data_dir: Path, scene_name: str, output_dir: Path, n: Optional[int] = None) :
     def create_group_data(group, pc, pose, lidar_id, lidar_center, gm = None, flow_0to1=None, flow_valid=None, flow_category=None, flow_instance=None, ego_motion=None):
+        # base_link has its origin on the ground, we save the frame with the origin at the lidar height as the other datasets
+        base_SE3_ego = np.eye(4); base_SE3_ego[2, 3] = lidar_height
+        ego_SE3_base = np.linalg.inv(base_SE3_ego)
+        pc = pc.copy(); pc[:, 2] -= lidar_height
+        pose, lidar_center = pose @ base_SE3_ego, ego_SE3_base @ lidar_center
         group.create_dataset('lidar', data=pc.astype(np.float32))
         group.create_dataset('pose', data=pose.astype(np.float64))
         group.create_dataset('ground_mask', data=gm.astype(bool))
         group.create_dataset('lidar_id', data=lidar_id.astype(np.float32))
-        group.create_dataset('lidar_center', data=lidar_center.astype(np.float32)) # shape: [LiDAR_num, 3] (x, y, z)
+        group.create_dataset('lidar_center', data=lidar_center.astype(np.float32)) # [num_lidar, 4, 4] pose of each lidar in the saved frame (lidar -> ego)
         if ego_motion is not None:
+            ego_motion = ego_SE3_base @ ego_motion @ base_SE3_ego
             group.create_dataset('ego_motion', data=ego_motion.astype(np.float32))
         if flow_0to1 is not None:
             # ground truth flow information
@@ -163,7 +169,9 @@ def process_log(data_mode, data_dir: Path, scene_name: str, output_dir: Path, n:
     mygroundseg = ground_seg(GROUNDSEG_config)
 
 
+    lidar_height = None # one value for the whole scene, so that ego_motion matches the poses
     with h5py.File(output_dir/f'{log_id}.h5', 'a') as f:
+        f.attrs['origin'] = 'lidar_height'
         for cnt, sweep_data in enumerate(full_sweep_data_dict[SelectedSensor[-1]]):
             ts0 = sweep_data['timestamp']
             pose0 = get_pose(mants, sweep_data, w2stf=False)
@@ -196,6 +204,8 @@ def process_log(data_mode, data_dir: Path, scene_name: str, output_dir: Path, n:
             # lidar_dt = np.hstack(lidar_dt)
             lidar_id = np.hstack(lidar_id)
             lidar_center = np.array(lidar_center) # shape Num_LiDAR x 4x4
+            if lidar_height is None:
+                lidar_height = float(lidar_center[:, 2, 3].mean())
 
             points, not_close = remove_ego_points(points, length_threshold=2.0, width_threshold=7.0)
             lidar_id = lidar_id[not_close]
