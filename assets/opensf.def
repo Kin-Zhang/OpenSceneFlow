@@ -3,12 +3,9 @@ From: zhangkin/opensf:full-v2
 
 %files
     assets/cuda /workspace/assets/cuda
-    src/models/basic/voteflow_plugin /workspace/src/models/basic/voteflow_plugin
     environment.yaml /workspace/environment.yaml
 
 %runscript
     echo "Running pip install for local CUDA modules..."
-    /opt/conda/envs/opensf/bin/pip install --no-build-isolation --no-deps /workspace/assets/cuda/chamfer3D
-    /opt/conda/envs/opensf/bin/pip install --no-build-isolation --no-deps /workspace/assets/cuda/mmcv
-    /opt/conda/envs/opensf/bin/pip install --no-build-isolation --no-deps /workspace/src/models/basic/voteflow_plugin/hough_transformation/cpp_im2ht
+    /opt/conda/envs/opensf/bin/pip install --no-build-isolation --no-deps /workspace/assets/cuda
     exec /opt/conda/envs/opensf/bin/python "$@"

@@ -70,8 +70,7 @@ $PYTHON train.py
 In case the compile package not working for your CUDA cability, add following code to the `assets/opensf.def` file before `exec`:
 ```bash
 echo "Running pip install for local CUDA modules..."
-/opt/conda/bin/pip install /workspace/assets/cuda/chamfer3D
-/opt/conda/bin/pip install /workspace/assets/cuda/mmcv
+/opt/conda/envs/opensf/bin/pip install --no-build-isolation --no-deps /workspace/assets/cuda
 ``` -->
 
 
@@ -95,10 +94,10 @@ git clone https://github.com/KTH-RPL/OpenSceneFlow.git
 cd OpenSceneFlow
 mamba env create -f environment.yaml
 mamba activate opensf
-pip install --no-build-isolation --no-deps ./assets/cuda/chamfer3D ./assets/cuda/mmcv
+pip install --no-build-isolation --no-deps ./assets/cuda
 ```
 
-The extra packages that only some methods need (FastGeodis, pytorch3d, histlib, cpp_im2ht) are listed in [the main README](../README.md#environment-setup).
+The extra packages that only some methods need (FastGeodis, pytorch3d) are listed in [the main README](../README.md#environment-setup).
 
 ### pip only
 
@@ -109,7 +108,7 @@ which has to match the CUDA of torch: nvcc 11.8 and gcc <= 11 (check with `nvcc 
 python3.10 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 export TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9;9.0"   # compile for every supported GPU, not only the one of this machine
-pip install --no-build-isolation --no-deps ./assets/cuda/chamfer3D ./assets/cuda/mmcv
+pip install --no-build-isolation --no-deps ./assets/cuda
 ```
 
 Checking important packages in our environment now:

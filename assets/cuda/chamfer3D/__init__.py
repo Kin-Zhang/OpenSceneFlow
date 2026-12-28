@@ -23,7 +23,7 @@ from torch import nn
 from torch.autograd import Function
 import torch, os, time
 from typing import List
-import chamfer3D
+from opensf_cuda import chamfer3D
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 

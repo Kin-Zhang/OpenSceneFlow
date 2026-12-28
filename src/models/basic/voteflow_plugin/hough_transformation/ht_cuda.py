@@ -1,5 +1,5 @@
 import torch.nn as nn
-from .im2ht import IM2HT
+from assets.cuda.im2ht import IM2HT
 
 class HT_CUDA(nn.Module):
     """

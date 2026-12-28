@@ -18,21 +18,9 @@ CUDA with Torch C++ Programming, [torch official ref link](https://pytorch.org/t
 
 
 ## Install
+It is compiled together with our other CUDA extensions, see [assets/cuda](../README.md):
 ```bash
-# change it if you use different cuda version
-export PATH=/usr/local/cuda-11.3/bin:$PATH
-export LD_LIBRARY_PATH=/usr/local/cuda-11.3/lib64:$LD_LIBRARY_PATH
-
-cd assets/cuda/chamfer3Dlib
-python ./setup.py install
-
-# then you will see
-Installed /home/kin/mambaforge/envs/seflow/lib/python3.8/site-packages/chamfer3D-1.0.0-py3.8-linux-x86_64.egg
-Processing dependencies for chamfer3D==1.0.0
-Finished processing dependencies for chamfer3D==1.0.0
-
-# then run with lib_voxelize.py to see if it works
-python ../chamfer_cuda.py
+pip install --no-build-isolation --no-deps ./assets/cuda
 ```
 
 ## ChamferDis Speed

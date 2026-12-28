@@ -1,37 +1,8 @@
-import os
-import warnings
-from glob import glob
-
 from torch import nn
 from torch.autograd import Function
 from torch.autograd.function import once_differentiable
 
-def load_cpp_ext(ext_name):
-    try:
-        import im2ht
-        ext = im2ht
-    except ImportError:
-        print(f"Compiling {ext_name} cpp/cuda extension...")
-        root_dir = os.path.join(os.path.split(__file__)[0])
-        src_dir = os.path.join(root_dir, "cpp_im2ht")
-        tar_dir = os.path.join(src_dir, "build", ext_name)
-        os.makedirs(tar_dir, exist_ok=True)
-        srcs = glob(f"{src_dir}/*.cu") + glob(f"{src_dir}/*.cpp")
-
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            from torch.utils.cpp_extension import load
-            ext = load(
-                name=ext_name,
-                sources=srcs,
-                extra_cflags=["-O3"],
-                extra_cuda_cflags=["-DTHRUST_IGNORE_CUB_VERSION_CHECK"],
-                build_directory=tar_dir,
-            )
-    return ext
-
-# defer calling load_cpp_ext to make CUDA_VISIBLE_DEVICES happy
-im2ht = None
+from opensf_cuda import im2ht
 
 
 class IM2HTFunction(Function):
@@ -92,9 +63,6 @@ class IM2HTFunction(Function):
 class IM2HT(nn.Module):
     def __init__(self, ):
         super(IM2HT, self).__init__()
-        
-        global im2ht
-        im2ht = load_cpp_ext("im2ht")
 
     def forward(self, feats_src_dst, voxels_src, voxels_dst, idxs_src, idxs_dst, h, w, d):  
         # print('IM2HT forward', feats.shape, idxs_fps.shape, idxs_src.shape, idxs_dst.shape, bins_x.shape, bins_y.shape, bins_z.shape)

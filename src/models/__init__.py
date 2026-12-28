@@ -48,7 +48,7 @@ except ImportError:
     print("--- WARNING [model]: FastNSF and Floxels are not imported, as they require FastGeodis lib which is not installed.")
 
 # following need install extra package:
-# * pip install pytorch3d assets/cuda/histlib
+# * pip install pytorch3d
 try:
     from .icpflow import ICPFlow
 except ImportError as e:

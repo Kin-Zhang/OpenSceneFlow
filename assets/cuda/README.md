@@ -1,12 +1,19 @@
 My CUDA library
 ---
 
-Faster our code in CUDA.
+Faster our code in CUDA. One command compiles all of them to the package `opensf_cuda`:
+
+```bash
+pip install --no-build-isolation --no-deps ./assets/cuda
+```
 
 - chamfer3D: 3D chamfer distance within two point cloud, by Qingwen Zhang involved when she was working on SeFlow.
 - mmcv: directly from mmcv, not our code.
 - mmdet: only python file, no need to compile
 - histlib: from Yancong's [ICP-Flow](https://github.com/yanconglin/ICP-Flow) project.
+- im2ht: Hough transform of [VoteFlow](https://github.com/tudelft-iv/VoteFlow).
+
+To add an extension: put its `.cpp` and `.cu` files and the `__init__.py` that uses them in a new folder here, and add the folder name to `EXTENSIONS` in [setup.py](setup.py).
 
 ---
 

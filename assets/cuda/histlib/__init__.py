@@ -4,7 +4,7 @@ import torch
 import importlib
 
 import os, time
-import hist
+from opensf_cuda import histlib as hist
 
 def histf(X, Y, min_x, min_y, min_z, max_x, max_y, max_z, len_x, len_y, len_z, mini_batch=8):
     # print('hist cuda params: ', X.shape, Y.shape,

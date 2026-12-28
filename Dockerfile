@@ -28,7 +28,7 @@ RUN printf "y\ny\ny\n\n" | bash -c "$(curl -fsSL https://raw.githubusercontent.c
 # change to conda env
 ENV PATH /opt/conda/bin:$PATH
 # the CUDA toolkit is the one of the opensf env: with CUDA_HOME torch finds it also when the env is not activated,
-# e.g. /opt/conda/envs/opensf/bin/pip install ./assets/cuda/chamfer3D (as assets/opensf.def does)
+# e.g. /opt/conda/envs/opensf/bin/pip install ./assets/cuda (as assets/opensf.def does)
 ENV CUDA_HOME /opt/conda/envs/opensf
 
 RUN mkdir -p /home/kin/workspace && cd /home/kin/workspace && git clone https://github.com/KTH-RPL/OpenSceneFlow.git
@@ -57,9 +57,8 @@ ENV FORCE_CUDA=1
 RUN /opt/conda/bin/conda run -n opensf --no-capture-output pip install --no-build-isolation --no-cache-dir FastGeodis==1.0.5
 RUN /opt/conda/bin/conda run -n opensf --no-capture-output pip install --no-build-isolation --no-cache-dir "git+https://github.com/facebookresearch/pytorch3d.git@v0.7.9"
 
-# custom cuda library: chamfer3D and mmcv (all methods), histlib (ICP-Flow), cpp_im2ht (VoteFlow)
-RUN /opt/conda/bin/conda run -n opensf --no-capture-output pip install --no-build-isolation --no-deps \
-    ./assets/cuda/chamfer3D ./assets/cuda/mmcv ./assets/cuda/histlib ./src/models/basic/voteflow_plugin/hough_transformation/cpp_im2ht
+# our CUDA extensions, see assets/cuda/README.md
+RUN /opt/conda/bin/conda run -n opensf --no-capture-output pip install --no-build-isolation --no-deps ./assets/cuda
 
 # the oh-my-zsh setup above replaced ~/.zshrc, so `conda activate` needs the conda init of zsh again
 RUN /opt/conda/bin/conda init zsh

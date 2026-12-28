@@ -2,21 +2,17 @@
 
 Notable changes of OpenSceneFlow and the public scene flow leaderboard, newest first.
 
-## 2026-12-26
+## 2026-12-28
 
-- **Data**: `process.py` cast the DufoMap rays of multi-lidar data (MAN TruckScenes) from a wrong origin (the inverse of the lidar pose), they start at the lidars now. Make the self-supervised labels of TruckScenes again. Datasets with one lidar are not affected.
-- **Data**: The MAN TruckScenes files have their origin at the lidar height now, as the other datasets, it was on the ground before.
-- **Data**: Waymo is extracted from v2.0.1 only (`dataprocess/extract_waymo_v2.py`, in the `sftool` env), `extract_waymo.py` (v1.4 with the official flow labels) is removed, see [dataprocess](dataprocess/README.md#waymo-dataset) for the commit that has it. The numbers on the two versions are not directly comparable.
-- **Data**: `extract_av2.py` and `extract_waymo_v2.py` expand the box of a moving object by its mean displacement now. The value before grew with the number of points in the box, so large and close objects got a too long box (up to 2 m) and some static ones were expanded too. About 2 % of the moving points of AV2 val get another flow, less than 0.1 % on Waymo.
+One entry for [#47](https://github.com/KTH-RPL/OpenSceneFlow/pull/47). After you pull, create the environment again and compile the CUDA extensions, see [README](README.md#environment-setup).
 
-## 2026-11-22
-
-- **Data**: Labels and saved flows are not written into the dataset `.h5` files anymore, they go to layers next to them: `process.py` writes the self-supervised labels to `{data_dir}/layers/ssl_labels/`, `save.py` and `eval.py save_res=True` write the flow to `{data_dir}/layers/pred/{res_name}/`. The dataloader and the visualization tools read them from there. So the dataset files no longer grow with every saved result, and labels or results can be shared, uploaded or removed (`rm -r`) on their own. Files that still have labels or flows inside read the same as before, `tools/h5_split_layers.py` moves them out.
-- **Method**: New optimization-based method [EulerFlow](https://arxiv.org/abs/2410.02031) (ICLR 2025): `python eval.py model=eulerflow`. Our default fit (200 epochs: a high learning rate on random points first, then a low one) is about 20x faster than the fit of SceneFlowZoo with the same performance, see [reproduce details](assets/docs/reproduce.md#eulerflow).
-- **Method**: New optimization-based method [Floxels](https://arxiv.org/abs/2503.04718) (CVPR 2025), our re-implementation: `python eval.py model=floxels`, see [reproduce details](assets/docs/reproduce.md#floxels).
-- **Environment**: The default environment is now Python 3.10 + torch 2.6.0 + CUDA 11.8 (`environment.yaml`, or `requirements.txt` for pip), see [README](README.md#environment-setup). `process.py` runs in it, `envsftool.yaml` (dataprocess/) is CPU only now. The Docker image with it is `zhangkin/opensf:full-v2` (Ubuntu 22.04), `zhangkin/opensf:full` keeps the earlier environment.
-- **Runtime**: `eval.py` and `save.py` run every model (feed-forward and optimization-based) through `src/runner.py`, Lightning is only used for training.
-- **Runtime**: New option `procs_per_gpu` for eval/save: several processes on one GPU, each on its own scenes, for methods where one process cannot keep the GPU busy (EulerFlow on an RTX 3080: about 1.6x).
+- **Method**: Two optimization-based methods, [EulerFlow](https://arxiv.org/abs/2410.02031) (ICLR 2025, about 20x faster than the original) and our re-implementation of [Floxels](https://arxiv.org/abs/2503.04718) (CVPR 2025): `python eval.py model=eulerflow` or `model=floxels`, see [reproduce details](assets/docs/reproduce.md).
+- **Environment**: Python 3.10 + torch 2.6.0 + CUDA 11.8, Docker image `zhangkin/opensf:full-v2` (`full` keeps the earlier one). All our CUDA extensions are one package: `pip install --no-build-isolation --no-deps ./assets/cuda`.
+- **Runtime**: `eval.py` and `save.py` run every model through `src/runner.py`, `procs_per_gpu` starts several processes on one GPU.
+- **Data**: Labels and saved flows go to `{data_dir}/layers/`, not into the dataset `.h5` files. Older files still work, `tools/h5_split_layers.py` moves them out.
+- **Data**: Waymo is extracted from v2.0.1 (`extract_waymo_v2.py`), the numbers are not directly comparable with v1.4, see [dataprocess](dataprocess/README.md#waymo-dataset).
+- **Fix**: MAN TruckScenes: the DufoMap rays of `process.py` started at a wrong origin, and the points have their origin at the lidar height now. Extract the data and make the labels again.
+- **Fix**: AV2 and Waymo flow: the boxes of moving objects were expanded too much. About 2 % of the moving points of AV2 val change, less than 0.1 % on Waymo.
 
 ## 2026-11-05
 

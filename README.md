@@ -97,7 +97,8 @@ We use conda to manage the environment, you can install it follow [here](assets/
 git clone --recursive https://github.com/KTH-RPL/OpenSceneFlow.git
 cd OpenSceneFlow && mamba env create -f environment.yaml
 conda activate opensf
-pip install --no-build-isolation --no-deps ./assets/cuda/chamfer3D ./assets/cuda/mmcv
+# opensf-cuda toolkit
+pip install --no-build-isolation --no-deps ./assets/cuda
 
 # You may need export your LD_LIBRARY_PATH with env lib
 # export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/kin/mambaforge/lib
@@ -110,8 +111,6 @@ Some methods need extra packages, which are compiled on your machine [around 8 m
 pip install --no-build-isolation --no-cache-dir FastGeodis==1.0.5
 # VoteFlow, ICP-Flow
 pip install --no-build-isolation --no-cache-dir "git+https://github.com/facebookresearch/pytorch3d.git@v0.7.9"
-pip install --no-build-isolation --no-deps ./assets/cuda/histlib # ICP-Flow
-pip install --no-build-isolation --no-deps ./src/models/basic/voteflow_plugin/hough_transformation/cpp_im2ht # VoteFlow
 ```
 
 Without conda, use `requirements.txt`, see [pip only](assets/README.md#pip-only). If something fails, check [the known issues](assets/README.md#other-issues).
@@ -130,7 +129,7 @@ docker run -it --net=host --gpus all -v /dev/shm:/dev/shm -v /home/kin/data:/hom
 # update the code, and compile the cuda extensions again in case they changed:
 cd /home/kin/workspace/OpenSceneFlow && git pull
 conda activate opensf
-pip install --no-build-isolation --no-deps ./assets/cuda/chamfer3D ./assets/cuda/mmcv
+pip install --no-build-isolation --no-deps ./assets/cuda
 ```
 
 `zhangkin/opensf:full` is the image of the earlier environment (Python 3.8, torch 2.0, CUDA 11.7).
@@ -255,7 +254,7 @@ wget https://huggingface.co/kin-zhang/OpenSceneFlow/resolve/main/seflow_best.ckp
 
 #### VoteFlow
 
-VoteFlow needs [pytorch3d](https://pytorch3d.org/) and its own CUDA extension `cpp_im2ht`, see the extra packages in [Environment Setup](#environment-setup).
+VoteFlow needs [pytorch3d](https://pytorch3d.org/), see the extra packages in [Environment Setup](#environment-setup).
 
 Train VoteFlow with the leaderboard submit config. [Runtime: Around 32 hours in 4 x V100 GPUs.]
 ```bash
