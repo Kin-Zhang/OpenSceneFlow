@@ -768,6 +768,8 @@ def write_output_file(
     """
     output_log_dir = output_dir / sweep_uuid[0]
     output_log_dir.mkdir(exist_ok=True, parents=True)
+    # 1 mm is enough for the scores and makes the files at least 5x smaller; "+ 0.0" turns -0.0 into 0.0, zstd packs it better.
+    flow = np.round(flow, 3) + 0.0
     output = pd.DataFrame(
         {
             "flow_tx_m": flow[:, 0].astype(np.float16),
@@ -775,7 +777,7 @@ def write_output_file(
             "flow_tz_m": flow[:, 2].astype(np.float16),
         }
     )
-    output.to_feather(output_log_dir / f"{sweep_uuid[1]}.feather")
+    output.to_feather(output_log_dir / f"{sweep_uuid[1]}.feather", compression="zstd")
 
 from zipfile import ZipFile
 from torch import BoolTensor
