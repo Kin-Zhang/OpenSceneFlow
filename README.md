@@ -243,6 +243,21 @@ python train.py model=deltaflow epochs=15 batch_size=2 num_frames=5 train_aug=Tr
 wget https://huggingface.co/kin-zhang/OpenSceneFlow/resolve/main/teflow/teflow-av2.ckpt
 ```
 
+TeFlow has a symmetric version now: the loss uses 2 past and 2 future frames (`loss_frames`). You can train it with the command below, here on AV2, TruckScenes, nuScenes and Waymo together (`TeFlow-sym` in the leaderboard):
+
+```bash
+# [Runtime: Around 13 hours per epoch in 10x RTX 3080 GPUs, our best checkpoint is the one after 6 epochs.]
+python train.py model=deltaflow epochs=15 batch_size=2 num_frames=5 train_aug=True val_every=1 save_top_model=15 \
+  "train_data=[<av2_dir>/train, <truckscenes_dir>/train, <nuscenes_dir>/train, <waymo_dir>/train]" val_data=<av2_dir>/val \
+  loss_fn=teflowLoss "+loss_frames={past: 2, future: 2}" "voxel_size=[0.15, 0.15, 0.15]" "point_cloud_range=[-76.8, -76.8, -3, 76.8, 76.8, 3]" \
+  +ssl_label=seflow_auto "+add_seloss={chamfer_dis: 1.0, static_flow_loss: 1.0, dynamic_chamfer_dis: 1.0, cluster_based_pc0pc1: 1.0}" \
+  optimizer.name=Adam optimizer.lr=2e-3 +optimizer.scheduler.name=StepLR +optimizer.scheduler.step_size=9 +optimizer.scheduler.gamma=0.5
+# No labels are used, so our checkpoint also had the other splits in train_data: AV2 val and test, TruckScenes, nuScenes and Waymo val.
+
+# Pretrained weight can be downloaded through (multi-dataset):
+wget https://huggingface.co/kin-zhang/OpenSceneFlow/resolve/main/teflow/teflow-multi.ckpt
+```
+
 #### SeFlow
 
 ```bash

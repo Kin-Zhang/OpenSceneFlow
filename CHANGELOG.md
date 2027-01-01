@@ -2,6 +2,11 @@
 
 Notable changes of OpenSceneFlow and the public scene flow leaderboard, newest first.
 
+## 2027-01-01
+
+- **Method**: TeFlow has a symmetric version now: training with 2 past and 2 future frames in the loss (`+loss_frames={past: 2, future: 2}`, past and future frames get the same chamfer weights), on AV2, TruckScenes, nuScenes and Waymo, range ±76.8 m. On the [leaderboard](https://sceneflow.kth-rpl.se/leaderboard) (TeFlow-sym) the mean Dynamic at 0-35 m goes from 0.298 (TeFlow-av2) to 0.260, and it is 0.348 at 0-70 m. See [README](README.md#teflow) for the command and the checkpoint.
+- **Fix**: Self-supervised training leaves samples with an empty frame out of the loss.
+
 ## 2026-11-22
 
 - **Data**: Labels and saved flows are not written into the dataset `.h5` files anymore, they go to layers next to them: `process.py` writes the self-supervised labels to `{data_dir}/layers/ssl_labels/`, `save.py` and `eval.py save_res=True` write the flow to `{data_dir}/layers/pred/{res_name}/`. The dataloader and the visualization tools read them from there. So the dataset files no longer grow with every saved result, and labels or results can be shared, uploaded or removed (`rm -r`) on their own. Files that still have labels or flows inside read the same as before, `tools/h5_split_layers.py` moves them out.
