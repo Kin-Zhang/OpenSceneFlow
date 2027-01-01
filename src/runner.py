@@ -31,7 +31,7 @@ import shutil
 
 from .dataset import HDF5Dataset
 from .utils.eval_metric import OfficialMetrics
-from .utils.mics import zip_res, enable_timer_sync
+from .utils.mics import zip_res, enable_timer_sync, cal_grid_size
 from .utils import InlineTee
 from .postprocess import run_model_wo_ground, flow_on_all_points, eval_frame, write_flow_to_h5, write_leaderboard_file
 
@@ -50,7 +50,7 @@ def load_model(cfg):
     target = cfg.model.target
     if 'point_cloud_range' in target and 'voxel_size' in target: # voxel-based models; a point-based model has no grid
         with open_dict(target):
-            target['grid_feature_size'] = [abs(int((target.point_cloud_range[i] - target.point_cloud_range[i+3]) / target.voxel_size[i])) for i in range(3)]
+            target['grid_feature_size'] = cal_grid_size(target.point_cloud_range, target.voxel_size)
     model = instantiate(target)
     # the checkpoint is saved by lightning in train.py, the model weights are under 'model.'
     # weights_only=False: it also has the training config (omegaconf objects), which torch>=2.6 refuses to load by default.

@@ -28,10 +28,10 @@ dependencies:
     - truckscenes-devkit==1.0.0
     # Qingwen's public pkg:
     - dztimer
-    - dufomap==1.1.0
+    - dufomap==1.1.2
     - linefit==1.1.0
 
 # Reason about the version fixed:
 # numpy==1.22: package conflicts, need numpy higher or same 1.22
-# dufomap==1.1.0: in case later updating may not compatible with the code.
+# dufomap==1.1.2: in case later updating may not compatible with the code.
 # Pleaase check dataprocess/README.md for more details.

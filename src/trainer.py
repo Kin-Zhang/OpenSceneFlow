@@ -24,7 +24,7 @@ BASE_DIR = os.path.abspath(os.path.join( os.path.dirname( __file__ ), '..' ))
 sys.path.append(BASE_DIR)
 from src.utils import import_func
 from src.lossfuncs import SSL_LOSSES_FN
-from src.utils.mics import weights_init, enable_timer_sync
+from src.utils.mics import weights_init, enable_timer_sync, cal_grid_size
 from src.models.basic import cal_pose0to1, WarmupCosLR
 from src.utils.eval_metric import OfficialMetrics, evaluate_leaderboard, evaluate_leaderboard_v2, evaluate_ssf
 
@@ -56,16 +56,10 @@ class ModelWrapper(LightningModule):
         if ('voxel_size' in cfg.model.target) and ('point_cloud_range' in cfg.model.target) and 'point_cloud_range' in cfg:
             OmegaConf.set_struct(cfg.model.target, True)
             with open_dict(cfg.model.target):
-                cfg.model.target['grid_feature_size'] = \
-                    [abs(int((cfg.point_cloud_range[0] - cfg.point_cloud_range[3]) / cfg.voxel_size[0])),
-                    abs(int((cfg.point_cloud_range[1] - cfg.point_cloud_range[4]) / cfg.voxel_size[1])),
-                    abs(int((cfg.point_cloud_range[2] - cfg.point_cloud_range[5]) / cfg.voxel_size[2]))]
+                cfg.model.target['grid_feature_size'] = cal_grid_size(cfg.point_cloud_range, cfg.voxel_size)
         else:
             with open_dict(cfg.model.target):
-                cfg.model.target['grid_feature_size'] = \
-                    [abs(int((cfg.model.target.point_cloud_range[0] - cfg.model.target.point_cloud_range[3]) / cfg.model.target.voxel_size[0])),
-                    abs(int((cfg.model.target.point_cloud_range[1] - cfg.model.target.point_cloud_range[4]) / cfg.model.target.voxel_size[1])),
-                    abs(int((cfg.model.target.point_cloud_range[2] - cfg.model.target.point_cloud_range[5]) / cfg.model.target.voxel_size[2]))]
+                cfg.model.target['grid_feature_size'] = cal_grid_size(cfg.model.target.point_cloud_range, cfg.model.target.voxel_size)
         
         # ---> model
         self.point_cloud_range = cfg.model.target.point_cloud_range

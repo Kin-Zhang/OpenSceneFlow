@@ -53,7 +53,7 @@ dependencies:
 
     # Qingwen's public pkg:
     - dztimer==1.1.1
-    - dufomap==1.1.0
+    - dufomap==1.1.2
     - linefit==1.1.0
 
 variables:

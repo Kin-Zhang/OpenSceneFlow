@@ -42,6 +42,16 @@ You can quickly read all keys and shapes in a .h5 file (and in the layer files o
 python tools/readh5pkl.py --file_path /path/to/file.h5
 ```
 
+## Long-range checkpoint
+
+run `tools/ckpt_long_range.py` to use a trained model on a longer range without training it again, e.g. for the 35-70 m range of the leaderboard. The weights stay the same, only the range in the checkpoint changes (default ±76.8 m).
+
+```bash
+python tools/ckpt_long_range.py /path/to/model.ckpt /path/to/model-longadp.ckpt
+```
+
+Models with one voxel in z (`voxel_size=[0.2, 0.2, 6]`, e.g. DeFlow and SSF) keep their z range: add `--range -76.8 -76.8 -3 76.8 76.8 3`.
+
 ## Conversion
 
 run `tools/zero2ours.py` to convert the ZeroFlow pretrained model to our codebase. 

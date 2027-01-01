@@ -36,5 +36,5 @@ fvcore==0.1.5.post20221221   # pytorch3d
 
 # Qingwen's public pkg:
 dztimer==1.1.1
-dufomap==1.1.0
+dufomap==1.1.2
 linefit==1.1.0

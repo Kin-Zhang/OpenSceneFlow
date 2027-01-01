@@ -411,6 +411,10 @@ def transform_to_array(pose):
         qxyzw[3], qxyzw[0], qxyzw[1], qxyzw[2]]
     return pose_array
 
+def cal_grid_size(point_cloud_range, voxel_size):
+    """Number of voxels in x, y, z. + 1e-4: with floats 153.6 / 0.2 is 767.99..., which int() would cut to 767."""
+    return [int(abs(point_cloud_range[i + 3] - point_cloud_range[i]) / voxel_size[i] + 1e-4) for i in range(3)]
+
 from zipfile import ZipFile
 import time, json
 def zip_res(res_folder, output_file):
